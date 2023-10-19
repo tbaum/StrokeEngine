@@ -823,12 +823,9 @@ void StrokeEngine::_stroking() {
 
 void StrokeEngine::_streaming() {
     streamingSegment tempStreamingSegment;
-    int mappedStroke = 0;       // Intermediate variable to map relative position to stroke in steps
-    int targetStepPosition = 0; // Absolut position where to go
     int lastStepPosition = 0;   // Where we are currently
-    int travelDistance = 0;     // Number of steps it takes to get to target
-    int ticksForEveryStep = 0;  // processor ticks needed between steps a.k.a counter compare value
-    // tempStreamingSegment.timeToTarge: time in ms it takes to get to target
+    // Initialise the xLastWakeTime variable with the current time.
+    TickType_t xLastWakeTime = xTaskGetTickCount();
 
     while(1) { // infinite loop
 
@@ -839,49 +836,51 @@ void StrokeEngine::_streaming() {
 
             vTaskSuspend(_taskStreamingHandle);
         }
-        
+
         // Consume element from streaming queue
         if (xQueueReceive(_queueStreamingHandle, &tempStreamingSegment, 0)) {
+            // Intermediate variable to map relative position to stroke in steps
+            // Calculate real world step coordinates of next target
+            // map relative streaming position to stroke
+            int mappedStroke = map(tempStreamingSegment.targetPos, 0, 4096, 0, _stroke);
+
+            // apply _depth offset
+            // TODO: offsetting speed overlay
+            int targetStepPosition;     // Absolute position where to go
+            targetStepPosition = (_depth - _stroke) + mappedStroke;
+            int distance;               // distance of this segment
+            distance = abs(targetStepPosition - lastStepPosition);
+            int speed;                  // speed with infinite acceleration
+            speed = (distance * 1000 / tempStreamingSegment.timeToTarget);
+
+            // Calculate real speed with real acceleration
+            // TODO
+
+            // Perform speed boundary check
+            // TODO
+
+            // Apply continuity margin (10 ms coasting) + deceleration distance to stand still
+            int strokeTarget;           // target of the stroke sent to the servo. Contains a buffer length of 10ms and full deceleration to standstill
+            strokeTarget = targetStepPosition + (speed / 100);          // add 10 ms coasting
+            strokeTarget += sq(speed)/_maxStepAcceleration;             // add deceleration distance to stand still
+            strokeTarget = constrain(strokeTarget, _minStep, _maxStep); // constrain to stay inside motion envelope of machine
+
+            // Execute speed and position target on servo
+            servo->setAcceleration(_maxStepAcceleration);
+            servo->setSpeedInHz(speed);
+            servo->moveTo(strokeTarget);
+
+            // write debug information to serial1
 
             // Last target position will be the starting point for this segment
             lastStepPosition = targetStepPosition;
 
-            // Calculate real world step coordinates of next target
-            // map relative streaming position to stroke
-            mappedStroke = map(tempStreamingSegment.targetPos, 0, 4096, 0, _stroke);
-
-            // apply _depth offset and constrain to range
-            targetStepPosition = constrain(((_depth - _stroke) + mappedStroke), _minStep, _maxStep);
-
-            // actual travel distance in steps for this segment
-            travelDistance = targetStepPosition - lastStepPosition;
-
-            // Perform speed boundary check
-            if ((abs(travelDistance * 1000) / tempStreamingSegment.timeToTarget) > _maxStepPerSecond) {
-                // adjust target position to obey speed limit
-                travelDistance = sgn(travelDistance) * (_maxStepPerSecond * tempStreamingSegment.timeToTarget) / 1000;
-                targetStepPosition = lastStepPosition + travelDistance;
-            }
-
-            // Calculate ticks needed to creat correct speed signal
-            ticksForEveryStep = (tempStreamingSegment.timeToTarget * TICKS_PER_S / 1000) / abs(travelDistance);
-
+            // Delay until next element from queue is due
+            vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(tempStreamingSegment.timeToTarget));
         } else {
-            // error handling for empty queue
-        };
-
-
-        // deal with slow speeds because of 16bit counter width of ESP32
-        if (ticksForEveryStep > 0x10000) {
-            // insert pauses
-        } else {
-            // just fill queue
-            struct stepper_command_s cmd = {
-                .ticks = ticksForEveryStep, .steps = travelDistance, .count_up = (travelDistance < 0) ? false : true};
+            // Delay 5 ms and check on queue again
+            vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(5));
         }
-
-        // Delay 10ms
-        vTaskDelay(10 / portTICK_PERIOD_MS);
     }
 }
 
