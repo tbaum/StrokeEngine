@@ -102,6 +102,7 @@ typedef struct {
                        *  Must be in the interval [0, 4096] */
   int timeToTarget;   /*> Time that it takes to reach that target from the
                        *  starting from the last target position */
+  int acceleration;
 } streamingSegment;
 
 /**************************************************************************/
@@ -409,12 +410,13 @@ class StrokeEngine {
         /**************************************************************************/
         /*!
           @brief Send a position and time tuple to the streaming queue
-          @param targetPosition relative target position in intervall [0,4096]
-          @param timeInMS time in ms to reach that target position from the last position
+          @param targetPosition relative target position in interval [0,4096]
+          @param timeToTarget time in ms to reach that target position from the last position
+          @param acceleration time in ms to reach that target position from the last position
           @return true if enqueued correctly, false if queue is full
         */
         /**************************************************************************/
-        bool sendPositionToQueue(int targetPosition, int timeInMS);
+        bool sendPositionToQueue(int targetPosition, int timeToTarget, int acceleration);
 
         /**************************************************************************/
         /*!
@@ -423,6 +425,16 @@ class StrokeEngine {
         */
         /**************************************************************************/
         void emptyStreamingQueue();
+
+        /**************************************************************************/
+        /*!
+          @brief  Get number of entries waiting in streamingQueue
+          @return entry-count
+        */
+        /**************************************************************************/
+        unsigned int streamingQueueCount() {
+            return uxQueueMessagesWaiting(_queueStreamingHandle);
+        }
 
     protected:
         ServoState _state = UNDEFINED;
@@ -466,4 +478,4 @@ class StrokeEngine {
 };
 
 // conjuring a sign()-function out of thin air
-#define sgn(x) ({ __typeof__(x) _x = (x); _x < 0 ? -1 : _x ? 1 : 0; })
+#define sgn(x) ({ __typeof__(x) _x = (x); _x < 0 ? -1 : _x > 0 ? 1 : 0; })

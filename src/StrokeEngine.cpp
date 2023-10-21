@@ -640,20 +640,13 @@ void StrokeEngine::registerTelemetryCallback(void(*callbackTelemetry)(float, flo
     _callbackTelemetry = callbackTelemetry;
 }
 
-bool StrokeEngine::sendPositionToQueue(int targetPosition, int timeInMS) {
-    // copy function parameters into streamingSegment struct
-    static streamingSegment tempStreamingSegment;
-    // constrain relative position into valid range [0, 4096]
-    tempStreamingSegment.targetPos = constrain(targetPosition, 0, 4096);
-    tempStreamingSegment.timeToTarget = timeInMS;
-
-    // send to queue and return true on success
-    if (xQueueSend(_queueStreamingHandle, (void*) &tempStreamingSegment, 0) == pdTRUE) {
-        return true;
-    } else {
-        // return false if queue is full
-        return false;
+bool StrokeEngine::sendPositionToQueue(int targetPosition, int timeToTarget, int acceleration) {
+    static streamingSegment tempStreamingSegment = {
+            .targetPos = constrain(targetPosition, 0, 4096),
+            .timeToTarget = timeToTarget,
+            .acceleration = acceleration
     };
+    return xQueueSend(_queueStreamingHandle, (void *) &tempStreamingSegment, 0) == pdTRUE;
 }
 
 void StrokeEngine::emptyStreamingQueue() {
@@ -839,45 +832,38 @@ void StrokeEngine::_streaming() {
 
         // Consume element from streaming queue
         if (xQueueReceive(_queueStreamingHandle, &tempStreamingSegment, 0)) {
-            // Intermediate variable to map relative position to stroke in steps
-            // Calculate real world step coordinates of next target
-            // map relative streaming position to stroke
             int mappedStroke = map(tempStreamingSegment.targetPos, 0, 4096, 0, _stroke);
+            int targetStepPosition = (_depth - _stroke) + mappedStroke;
+            int depth = abs(targetStepPosition - lastStepPosition);
+            int motionSpeed = depth * 1000 / tempStreamingSegment.timeToTarget;
+            int strokeTarget = constrain(targetStepPosition, _minStep, _maxStep);
 
-            // apply _depth offset
-            // TODO: offsetting speed overlay
-            int targetStepPosition;     // Absolute position where to go
-            targetStepPosition = (_depth - _stroke) + mappedStroke;
-            int distance;               // distance of this segment
-            distance = abs(targetStepPosition - lastStepPosition);
-            int speed;                  // speed with infinite acceleration
-            speed = (distance * 1000 / tempStreamingSegment.timeToTarget);
-
-            // Calculate real speed with real acceleration
-            // TODO
-
-            // Perform speed boundary check
-            // TODO
-
-            // Apply continuity margin (10 ms coasting) + deceleration distance to stand still
-            int strokeTarget;           // target of the stroke sent to the servo. Contains a buffer length of 10ms and full deceleration to standstill
-            strokeTarget = targetStepPosition + (speed / 100);          // add 10 ms coasting
-            strokeTarget += sq(speed)/_maxStepAcceleration;             // add deceleration distance to stand still
-            strokeTarget = constrain(strokeTarget, _minStep, _maxStep); // constrain to stay inside motion envelope of machine
-
-            // Execute speed and position target on servo
-            servo->setAcceleration(_maxStepAcceleration);
-            servo->setSpeedInHz(speed);
+            servo->setAcceleration(tempStreamingSegment.acceleration);
+            servo->setSpeedInHz(motionSpeed);
             servo->moveTo(strokeTarget);
 
-            // write debug information to serial1
+            float position = float(strokeTarget) / _motor->stepsPerMillimeter;
+            float speed = float(motionSpeed) / _motor->stepsPerMillimeter;
 
-            // Last target position will be the starting point for this segment
+#ifdef DEBUG_STROKE
+            float accel = float(tempStreamingSegment.acceleration / _motor->stepsPerMillimeter);
+            Serial.println("motion.stroke: " + String(position, 2) + "mm");
+            Serial.println("motion.speed: " + String(speed, 2) + "mm/s");
+            Serial.println("motion.acceleration: " + String(accel, 2) + "mm/s²");
+#endif
+
             lastStepPosition = targetStepPosition;
+            if (_callbackTelemetry != nullptr) {
+                _callbackTelemetry(position, speed, false);
+            }
 
             // Delay until next element from queue is due
             vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(tempStreamingSegment.timeToTarget));
         } else {
+            if (_callbackTelemetry != nullptr) {
+                _callbackTelemetry(0.0, 0.0, false);
+            }
+
             // Delay 5 ms and check on queue again
             vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(5));
         }
