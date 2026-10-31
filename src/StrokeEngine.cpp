@@ -24,7 +24,7 @@ void StrokeEngine::begin(machineGeometry *physics, motorProperties *motor) {
     _patternIndex = 0;
     _index = 0;
     _depth = _maxStep;
-    _previousDepth = _maxStep; 
+    _previousDepth = _maxStep;
     _stroke = _maxStep / 3;
     _previousStroke = _maxStep / 3;
     _timeOfStroke = 1.0;
@@ -40,7 +40,7 @@ void StrokeEngine::begin(machineGeometry *physics, motorProperties *motor) {
         servo->setDirectionPin(_motor->directionPin, _motor->invertDirection);
         servo->setEnablePin(_motor->enablePin, _motor->enableActiveLow);
         servo->setAutoEnable(false);
-        servo->disableOutputs(); 
+        servo->disableOutputs();
     }
     Serial.println("Servo initialized");
 
@@ -61,7 +61,7 @@ void StrokeEngine::setSpeed(float speed, bool applyNow = false) {
         patternTable[_patternIndex]->setTimeOfStroke(_timeOfStroke);
 
 #ifdef DEBUG_TALKATIVE
-    Serial.println("setTimeOfStroke: " + String(_timeOfStroke, 2));
+        Serial.println("setTimeOfStroke: " + String(_timeOfStroke, 2));
 #endif
 
         // When running a pattern and immediate update requested: 
@@ -70,7 +70,7 @@ void StrokeEngine::setSpeed(float speed, bool applyNow = false) {
             _applyUpdate = true;
 
 #ifdef DEBUG_TALKATIVE
-        Serial.println("Apply New Settings Now");
+            Serial.println("Apply New Settings Now");
 #endif
         }
 
@@ -89,7 +89,7 @@ void StrokeEngine::setDepth(float depth, bool applyNow = false) {
     if (xSemaphoreTake(_patternMutex, portMAX_DELAY) == pdTRUE) {
         // Convert depth from mm into steps
         // Constrain depth between minStep and maxStep
-        _depth = constrain(int(depth * _motor->stepsPerMillimeter), _minStep, _maxStep); 
+        _depth = constrain(int(depth *_motor->stepsPerMillimeter), _minStep, _maxStep);
 
         patternTable[_patternIndex]->setDepth(_depth);
 
@@ -102,7 +102,7 @@ void StrokeEngine::setDepth(float depth, bool applyNow = false) {
             _applyUpdate = true;
 
 #ifdef DEBUG_TALKATIVE
-        Serial.println("Apply New Settings Now");
+            Serial.println("Apply New Settings Now");
 #endif
         }
 
@@ -127,21 +127,21 @@ void StrokeEngine::setStroke(float stroke, bool applyNow = false) {
 
         // Convert stroke from mm into steps
         // Constrain stroke between minStep and maxStep
-        _stroke = constrain(int(stroke * _motor->stepsPerMillimeter), _minStep, _maxStep); 
+        _stroke = constrain(int(stroke *_motor->stepsPerMillimeter), _minStep, _maxStep);
 
         patternTable[_patternIndex]->setStroke(_stroke);
 
 #ifdef DEBUG_TALKATIVE
         Serial.println("setStroke: " + String(_stroke));
 #endif
-    
+
         // When running a pattern and immediate update requested: 
         if ((_state == PATTERN) && (applyNow == true)) {
             // set flag to apply update from stroking thread
             _applyUpdate = true;
 
 #ifdef DEBUG_TALKATIVE
-        Serial.println("Apply New Settings Now");
+            Serial.println("Apply New Settings Now");
 #endif
         }
 
@@ -166,7 +166,7 @@ void StrokeEngine::setSensation(float sensation, bool applyNow = false) {
     if (xSemaphoreTake(_patternMutex, portMAX_DELAY) == pdTRUE) {
 
         // Constrain sensation between -100 and 100
-        _sensation = constrain(sensation, -100, 100); 
+        _sensation = constrain(sensation, -100, 100);
 
         patternTable[_patternIndex]->setSensation(_sensation);
 
@@ -180,14 +180,14 @@ void StrokeEngine::setSensation(float sensation, bool applyNow = false) {
             _applyUpdate = true;
 
 #ifdef DEBUG_TALKATIVE
-        Serial.println("Apply New Settings Now");
+            Serial.println("Apply New Settings Now");
 #endif
         }
 
         // give back mutex
         xSemaphoreGive(_patternMutex);
     }
-    
+
     // if in state SETUPDEPTH then adjust
     if (_state == SETUPDEPTH) {
         _setupDepths();
@@ -205,7 +205,8 @@ bool StrokeEngine::setPattern(int patternIndex, bool applyNow = false) {
 
         // Inject current motion parameters into new pattern
         if (xSemaphoreTake(_patternMutex, portMAX_DELAY) == pdTRUE) {
-            patternTable[_patternIndex]->setSpeedLimit(_maxStepPerSecond, _maxStepAcceleration, _motor->stepsPerMillimeter);
+            patternTable[_patternIndex]->setSpeedLimit(_maxStepPerSecond, _maxStepAcceleration,
+                                                       _motor->stepsPerMillimeter);
             patternTable[_patternIndex]->setTimeOfStroke(_timeOfStroke);
             patternTable[_patternIndex]->setStroke(_stroke);
             patternTable[_patternIndex]->setDepth(_depth);
@@ -217,23 +218,23 @@ bool StrokeEngine::setPattern(int patternIndex, bool applyNow = false) {
                 _applyUpdate = true;
 
 #ifdef DEBUG_TALKATIVE
-            Serial.println("Apply New Settings Now");
+                Serial.println("Apply New Settings Now");
 #endif
             }
 
             // Reset index counter
-            _index = -1; 
+            _index = -1;
 
             // give back mutex
             xSemaphoreGive(_patternMutex);
         }
 
 #ifdef DEBUG_TALKATIVE
-    Serial.println("setPattern: [" + String(_patternIndex) + "] " + patternTable[_patternIndex]->getName());
-    Serial.println("setTimeOfStroke: " + String(_timeOfStroke, 2));
-    Serial.println("setDepth: " + String(_depth));
-    Serial.println("setStroke: " + String(_stroke));
-    Serial.println("setSensation: " + String(_sensation));
+        Serial.println("setPattern: [" + String(_patternIndex) + "] " + patternTable[_patternIndex]->getName());
+        Serial.println("setTimeOfStroke: " + String(_timeOfStroke, 2));
+        Serial.println("setDepth: " + String(_depth));
+        Serial.println("setStroke: " + String(_stroke));
+        Serial.println("setSensation: " + String(_sensation));
 #endif
         return true;
     }
@@ -242,7 +243,7 @@ bool StrokeEngine::setPattern(int patternIndex, bool applyNow = false) {
 #ifdef DEBUG_TALKATIVE
     Serial.println("Failed to set pattern: " + String(_patternIndex));
 #endif
-    return false;   
+    return false;
 }
 
 int StrokeEngine::getPattern() {
@@ -267,15 +268,16 @@ bool StrokeEngine::startPattern() {
         // Reset Stroke and Motion parameters
         _index = -1;
         if (xSemaphoreTake(_patternMutex, portMAX_DELAY) == pdTRUE) {
-            patternTable[_patternIndex]->setSpeedLimit(_maxStepPerSecond, _maxStepAcceleration, _motor->stepsPerMillimeter);
+            patternTable[_patternIndex]->setSpeedLimit(_maxStepPerSecond, _maxStepAcceleration,
+                                                       _motor->stepsPerMillimeter);
             patternTable[_patternIndex]->setTimeOfStroke(_timeOfStroke);
             patternTable[_patternIndex]->setStroke(_stroke);
             patternTable[_patternIndex]->setDepth(_depth);
-            patternTable[_patternIndex]->setSensation(_sensation);            
+            patternTable[_patternIndex]->setSensation(_sensation);
             xSemaphoreGive(_patternMutex);
         }
 
-        
+
 #ifdef DEBUG_TALKATIVE
         Serial.print(" _timeOfStroke: " + String(_timeOfStroke));
         Serial.print(" | _depth: " + String(_depth));
@@ -286,14 +288,14 @@ bool StrokeEngine::startPattern() {
         if (_taskStrokingHandle == NULL) {
             // Create Stroke Task
             xTaskCreatePinnedToCore(
-                this->_strokingImpl,    // Function that should be called
-                "Stroking",             // Name of the task (for debugging)
-                4096,                   // Stack size (bytes)
-                this,                   // Pass reference to this class instance
-                24,                     // Pretty high task priority
-                &_taskStrokingHandle,   // Task handle
-                1                       // Pin to application core
-            ); 
+                    this->_strokingImpl,    // Function that should be called
+                    "Stroking",             // Name of the task (for debugging)
+                    4096,                   // Stack size (bytes)
+                    this,                   // Pass reference to this class instance
+                    24,                     // Pretty high task priority
+                    &_taskStrokingHandle,   // Task handle
+                    1                       // Pin to application core
+            );
         } else {
             // Resume task, if it already exists
             vTaskResume(_taskStrokingHandle);
@@ -386,7 +388,7 @@ void StrokeEngine::stopMotion() {
             _callbackTelemetry(float(servo->getCurrentPosition() / _motor->stepsPerMillimeter), 0.0, false);
         }
     }
-    
+
 #ifdef DEBUG_TALKATIVE
     Serial.println("Stroke Engine State: " + verboseState[_state]);
 #endif
@@ -422,14 +424,14 @@ void StrokeEngine::enableAndHome(endstopProperties *endstop, float speed) {
 
     // Create homing task
     xTaskCreatePinnedToCore(
-        this->_homingProcedureImpl,     // Function that should be called
-        "Homing",                       // Name of the task (for debugging)
-        2048,                           // Stack size (bytes)
-        this,                           // Pass reference to this class instance
-        20,                             // Pretty high task priority
-        &_taskHomingHandle,             // Task handle
-        1                               // Have it on application core
-    ); 
+            this->_homingProcedureImpl,     // Function that should be called
+            "Homing",                       // Name of the task (for debugging)
+            2048,                           // Stack size (bytes)
+            this,                           // Pass reference to this class instance
+            20,                             // Pretty high task priority
+            &_taskHomingHandle,             // Task handle
+            1                               // Have it on application core
+    );
 #ifdef DEBUG_TALKATIVE
     Serial.println("Homing task started");
 #endif
@@ -448,12 +450,12 @@ void StrokeEngine::thisIsHome(float speed) {
         servo->setCurrentPosition(-_motor->stepsPerMillimeter * _physics->keepoutBoundary);
 
         // Set feedrate for homing
-        servo->setSpeedInHz(_homeingSpeed);       
+        servo->setSpeedInHz(_homeingSpeed);
         servo->setAcceleration(_maxStepAcceleration / 10);
 
         // drive free of switch and set axis to 0
         servo->moveTo(_minStep);
-        
+
         // Change state
         _isHomed = true;
         _state = READY;
@@ -490,7 +492,7 @@ bool StrokeEngine::moveToMax(float speed) {
         // Send telemetry data
         if (_callbackTelemetry != NULL) {
             _callbackTelemetry(float(_maxStep / _motor->stepsPerMillimeter), speed, false);
-        } 
+        }
 
 #ifdef DEBUG_TALKATIVE
         Serial.println("Stroke Engine State: " + verboseState[_state]);
@@ -524,10 +526,10 @@ bool StrokeEngine::moveToMin(float speed) {
         // Send telemetry data
         if (_callbackTelemetry != NULL) {
             _callbackTelemetry(float(_minStep / _motor->stepsPerMillimeter), speed, false);
-        } 
+        }
 
 #ifdef DEBUG_TALKATIVE
-    Serial.println("Stroke Engine State: " + verboseState[_state]);
+        Serial.println("Stroke Engine State: " + verboseState[_state]);
 #endif
 
         // Return success
@@ -604,10 +606,10 @@ String StrokeEngine::getPatternName(int index) {
     } else {
         return String("Invalid");
     }
-    
+
 }
 
-void StrokeEngine::setMaxSpeed(float maxSpeed){
+void StrokeEngine::setMaxSpeed(float maxSpeed) {
     // Update pattern with new speed limits
     if (xSemaphoreTake(_patternMutex, portMAX_DELAY) == pdTRUE) {
         // Convert speed into steps
@@ -629,7 +631,7 @@ void StrokeEngine::setMaxAcceleration(float maxAcceleration) {
         _maxStepAcceleration = int(0.5 + _motor->maxAcceleration * _motor->stepsPerMillimeter);
         patternTable[_patternIndex]->setSpeedLimit(_maxStepPerSecond, _maxStepAcceleration, _motor->stepsPerMillimeter);
         xSemaphoreGive(_patternMutex);
-    }    
+    }
 }
 
 float StrokeEngine::getMaxAcceleration() {
@@ -640,13 +642,16 @@ void StrokeEngine::registerTelemetryCallback(void(*callbackTelemetry)(float, flo
     _callbackTelemetry = callbackTelemetry;
 }
 
-bool StrokeEngine::sendPositionToQueue(int targetPosition, int timeToTarget, int acceleration) {
-    static streamingSegment tempStreamingSegment = {
+bool StrokeEngine::sendPositionToQueue(int targetPosition, int timeToTarget, int speed, int acceleration) {
+    streamingSegment segment = {
             .targetPos = constrain(targetPosition, 0, 4096),
             .timeToTarget = timeToTarget,
+            .speed = speed,
             .acceleration = acceleration
     };
-    return xQueueSend(_queueStreamingHandle, (void *) &tempStreamingSegment, 0) == pdTRUE;
+    printf(" add %d/%d t=%d v=%d a=%d\n", targetPosition, segment.targetPos, segment.timeToTarget, segment.speed,
+           segment.acceleration);
+    return xQueueSend(_queueStreamingHandle, (void *) &segment, 0) == pdTRUE;
 }
 
 void StrokeEngine::emptyStreamingQueue() {
@@ -656,8 +661,8 @@ void StrokeEngine::emptyStreamingQueue() {
 
 void StrokeEngine::_homingProcedure() {
     // Set feedrate for homing
-    servo->setSpeedInHz(_homeingSpeed);       
-    servo->setAcceleration(_maxStepAcceleration / 10);    
+    servo->setSpeedInHz(_homeingSpeed);
+    servo->setAcceleration(_maxStepAcceleration / 10);
 
     // Check if we are already at the homing switch
     if (digitalRead(_homeingPin) == !_homeingActiveLow) {
@@ -693,7 +698,8 @@ void StrokeEngine::_homingProcedure() {
                 servo->moveTo(_minStep);
 
             } else {
-                servo->forceStopAndNewPosition(_motor->stepsPerMillimeter * (_physics->physicalTravel - _physics->keepoutBoundary));
+                servo->forceStopAndNewPosition(
+                        _motor->stepsPerMillimeter * (_physics->physicalTravel - _physics->keepoutBoundary));
 
                 // drive free of switch and set axis to front end
                 servo->moveTo(_maxStep);
@@ -702,7 +708,7 @@ void StrokeEngine::_homingProcedure() {
 
             // drive free of switch and set axis to 0
             servo->moveTo(0);
-            
+
             // Break loop, home was found
             break;
         }
@@ -710,7 +716,7 @@ void StrokeEngine::_homingProcedure() {
         // Pause the task for 20ms to allow other tasks
         vTaskDelay(20 / portTICK_PERIOD_MS);
     }
-    
+
     // disable Servo if homing has not found the homing switch
     if (!_isHomed) {
         servo->disableOutputs();
@@ -751,7 +757,7 @@ void StrokeEngine::_homingProcedure() {
 void StrokeEngine::_stroking() {
     motionParameter currentMotion;
 
-    while(1) { // infinite loop
+    while (1) { // infinite loop
 
         // Suspend task, if not in PATTERN state
         if (_state != PATTERN) {
@@ -764,7 +770,7 @@ void StrokeEngine::_stroking() {
             if (_applyUpdate == true) {
                 // Ask pattern for update on motion parameters
                 currentMotion = patternTable[_patternIndex]->nextTarget(_index);
-            
+
                 // Increase deceleration if required to avoid crash
                 if (servo->getAcceleration() > currentMotion.acceleration) {
 #ifdef DEBUG_CLIPPING
@@ -781,7 +787,7 @@ void StrokeEngine::_stroking() {
                 _applyUpdate = false;
             }
 
-            // If motor has stopped issue moveTo command to next position
+                // If motor has stopped issue moveTo command to next position
             else if (servo->isRunning() == false) {
 
                 // Increment index for pattern
@@ -808,7 +814,7 @@ void StrokeEngine::_stroking() {
             // give back mutex
             xSemaphoreGive(_patternMutex);
         }
-        
+
         // Delay 10ms 
         vTaskDelay(10 / portTICK_PERIOD_MS);
     }
@@ -816,11 +822,11 @@ void StrokeEngine::_stroking() {
 
 void StrokeEngine::_streaming() {
     streamingSegment tempStreamingSegment;
-    int lastStepPosition = 0;   // Where we are currently
+    // int lastStepPosition = 0;   // Where we are currently
     // Initialise the xLastWakeTime variable with the current time.
     TickType_t xLastWakeTime = xTaskGetTickCount();
-
-    while(1) { // infinite loop
+    bool lastIdle = false;
+    while (1) { // infinite loop
 
         // Suspend task, if not in STREAMING state
         if (_state != STREAMING) {
@@ -832,36 +838,59 @@ void StrokeEngine::_streaming() {
 
         // Consume element from streaming queue
         if (xQueueReceive(_queueStreamingHandle, &tempStreamingSegment, 0)) {
-            int mappedStroke = map(tempStreamingSegment.targetPos, 0, 4096, 0, _stroke);
-            int targetStepPosition = (_depth - _stroke) + mappedStroke;
-            int depth = abs(targetStepPosition - lastStepPosition);
-            int motionSpeed = depth * 1000 / tempStreamingSegment.timeToTarget;
-            int strokeTarget = constrain(targetStepPosition, _minStep, _maxStep);
+            printf("\n\n== HANDLE position:%d time:%d accel:%d\n", tempStreamingSegment.targetPos,
+                   tempStreamingSegment.timeToTarget, tempStreamingSegment.acceleration);
+
+            lastIdle = false;
+            int range = max(_depth - _stroke, 0);
+            printf("base: stroke:%d   r:%d .. d:%d\n", _stroke, range, _depth);
+
+            int mappedStroke = map(tempStreamingSegment.targetPos, 0, 4096, range, _depth);
+            printf("map1 range:%d-%d  map: %d  target=> %d\n", range, _depth,
+                   tempStreamingSegment.targetPos, mappedStroke);
+
+//            int depth = mappedStroke - servo->getCurrentPosition();
+//            printf(" => move for  %d - %d = %d in %d\n", mappedStroke, servo->getCurrentPosition(), depth,
+//                   tempStreamingSegment.timeToTarget);
+//            int motionSpeed = abs(depth * 1000 / tempStreamingSegment.timeToTarget);
+
+
+            int strokeTarget = constrain(mappedStroke, _minStep, _maxStep);
+            printf(" lim %d   target => %d \n", mappedStroke, strokeTarget);
+
+            printf(" SERVO pos:%d   speed:%d   accel:%d\n", strokeTarget, tempStreamingSegment.speed,
+                   tempStreamingSegment.acceleration);
 
             servo->setAcceleration(tempStreamingSegment.acceleration);
-            servo->setSpeedInHz(motionSpeed);
+            servo->setSpeedInHz(tempStreamingSegment.speed);
             servo->moveTo(strokeTarget);
+            printf("servo: acc:%d  speed: %d  position: %d\n",
+                   tempStreamingSegment.acceleration, tempStreamingSegment.speed, strokeTarget);
 
-            float position = float(strokeTarget) / _motor->stepsPerMillimeter;
-            float speed = float(motionSpeed) / _motor->stepsPerMillimeter;
-
-#ifdef DEBUG_STROKE
-            float accel = float(tempStreamingSegment.acceleration / _motor->stepsPerMillimeter);
-            Serial.println("motion.stroke: " + String(position, 2) + "mm");
-            Serial.println("motion.speed: " + String(speed, 2) + "mm/s");
-            Serial.println("motion.acceleration: " + String(accel, 2) + "mm/s²");
-#endif
-
-            lastStepPosition = targetStepPosition;
-            if (_callbackTelemetry != nullptr) {
-                _callbackTelemetry(position, speed, false);
-            }
+//            float position = float(strokeTarget) / _motor->stepsPerMillimeter;
+//            float speed = float(tempStreamingSegment.speed) / _motor->stepsPerMillimeter;
+//
+//#ifdef DEBUG_STROKE
+//            float accel = float(tempStreamingSegment.acceleration) / _motor->stepsPerMillimeter;
+//            Serial.println("motion.stroke: " + String(position, 2) + "mm");
+//            Serial.println("motion.speed: " + String(speed, 2) + "mm/s");
+//            Serial.println("motion.acceleration: " + String(accel, 2) + "mm/s²");
+//#endif
+//
+//            // lastStepPosition = strokeTarget;
+//            if (_callbackTelemetry != nullptr) {
+//                _callbackTelemetry(position, speed, false);
+//            }
 
             // Delay until next element from queue is due
             vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(tempStreamingSegment.timeToTarget));
         } else {
-            if (_callbackTelemetry != nullptr) {
-                _callbackTelemetry(0.0, 0.0, false);
+            if (!lastIdle) {
+                printf("servo: idle\n");
+                lastIdle = true;
+                if (_callbackTelemetry != nullptr) {
+                    _callbackTelemetry(0.0, 0.0, false);
+                }
             }
 
             // Delay 5 ms and check on queue again
@@ -870,7 +899,7 @@ void StrokeEngine::_streaming() {
     }
 }
 
-void StrokeEngine::_applyMotionProfile(motionParameter* motion) {
+void StrokeEngine::_applyMotionProfile(motionParameter *motion) {
 
     bool clipping = false;
     float speed = 0.0;
@@ -882,22 +911,25 @@ void StrokeEngine::_applyMotionProfile(motionParameter* motion) {
         // Constrain speed to below _maxStepPerSecond
         if (motion->speed > _maxStepPerSecond) {
 #ifdef DEBUG_CLIPPING
-        Serial.println("Max Speed Exceeded: " + String(float(motion->speed / _motor->stepsPerMillimeter), 2)
-                + "mm/s --> Limit: " + String(float(_maxStepPerSecond / _motor->stepsPerMillimeter), 2) + "mm/s");
+            Serial.println("Max Speed Exceeded: " + String(float(motion->speed / _motor->stepsPerMillimeter), 2)
+                           + "mm/s --> Limit: " + String(float(_maxStepPerSecond / _motor->stepsPerMillimeter), 2) +
+                           "mm/s");
 #endif
             motion->speed = _maxStepPerSecond;
             clipping = true;
-        } 
+        }
 
         // Constrain acceleration between 1 step/sec^2 and _maxStepAcceleration
         if (motion->acceleration > _maxStepAcceleration) {
 #ifdef DEBUG_CLIPPING
-        Serial.println("Max Acceleration Exceeded: " + String(float(motion->acceleration / _motor->stepsPerMillimeter), 2)
-                + "mm/s² --> Limit: " + String(float(_maxStepAcceleration / _motor->stepsPerMillimeter), 2) + "mm/s²");
+            Serial.println(
+                    "Max Acceleration Exceeded: " + String(float(motion->acceleration / _motor->stepsPerMillimeter), 2)
+                    + "mm/s² --> Limit: " + String(float(_maxStepAcceleration / _motor->stepsPerMillimeter), 2) +
+                    "mm/s²");
 #endif
             motion->acceleration = _maxStepAcceleration;
             clipping = true;
-        } 
+        }
 
         // Constrain stroke to motion envelope
         int pos = constrain((motion->stroke), _minStep, _maxStep);
@@ -912,9 +944,10 @@ void StrokeEngine::_applyMotionProfile(motionParameter* motion) {
         position = float(pos / _motor->stepsPerMillimeter);
 
 #ifdef DEBUG_STROKE
-    Serial.println("motion.stroke: " + String(position, 2) + "mm");
-    Serial.println("motion.speed: " + String(speed, 2) + "mm/s");
-    Serial.println("motion.acceleration: " + String(float(motion->acceleration / _motor->stepsPerMillimeter), 2) + "mm/s²");
+        Serial.println("motion.stroke: " + String(position, 2) + "mm");
+        Serial.println("motion.speed: " + String(speed, 2) + "mm/s");
+        Serial.println("motion.acceleration: " + String(float(motion->acceleration / _motor->stepsPerMillimeter), 2) +
+                       "mm/s²");
 #endif
 
         // Send telemetry data
@@ -935,11 +968,11 @@ void StrokeEngine::_setupDepths() {
 
 #ifdef DEBUG_TALKATIVE
         Serial.println("map sensation " + String(_sensation)
-            + " to interval [" + String(_depth - _stroke)
-            + ", " + String(_depth) 
-            + "] = " + String(depth));
+                       + " to interval [" + String(_depth - _stroke)
+                       + ", " + String(_depth)
+                       + "] = " + String(depth));
 #endif
-    } 
+    }
 
     // move servo to desired position
     servo->moveTo(depth);
@@ -947,8 +980,8 @@ void StrokeEngine::_setupDepths() {
     // Send telemetry data
     if (_callbackTelemetry != NULL) {
         _callbackTelemetry(float(depth / _motor->stepsPerMillimeter),
-            float(servo->getSpeedInMilliHz() * 1000 / _motor->stepsPerMillimeter),
-            false);
+                           float(servo->getSpeedInMilliHz() * 1000 / _motor->stepsPerMillimeter),
+                           false);
     }
 
 #ifdef DEBUG_TALKATIVE

@@ -29,7 +29,7 @@
 /**************************************************************************/
 typedef struct {
   float physicalTravel;       /*> What is the maximum physical travel in mm */
-  float keepoutBoundary;      /*> Soft endstop preventing hard crashes in mm. Will be 
+  float keepoutBoundary;      /*> Soft endstop preventing hard crashes in mm. Will be
                                *  subtracted twice from physicalTravel. Should be 
                                *  sufficiently to completley drive clear from 
                                *  homing switch */
@@ -98,10 +98,9 @@ static String verboseState[] = {
 */
 /**************************************************************************/
 typedef struct {
-  int targetPos;      /*> Relative target position of this segment
-                       *  Must be in the interval [0, 4096] */
-  int timeToTarget;   /*> Time that it takes to reach that target from the
-                       *  starting from the last target position */
+  int targetPos;
+  int timeToTarget;
+  int speed;
   int acceleration;
 } streamingSegment;
 
@@ -128,18 +127,18 @@ class StrokeEngine {
         /**************************************************************************/
         /*!
           @brief  Set the speed of a stroke. Speed is given in Strokes per Minute
-          and internally calculated to the time a full stroke needs to complete. 
-          Settings tale effect with next stroke, or after calling 
+          and internally calculated to the time a full stroke needs to complete.
+          Settings tale effect with next stroke, or after calling
           applyNewSettingsNow().
-          @param speed Strokes per Minute. Is constrained from 0.5 to 6000 
-          @param applyNow Set to true if changes should take effect immediately 
+          @param speed Strokes per Minute. Is constrained from 0.5 to 6000
+          @param applyNow Set to true if changes should take effect immediately
         */
         /**************************************************************************/
         void setSpeed(float speed, bool applyNow);
 
         /**************************************************************************/
         /*!
-          @brief  Get the speed of a stroke. Speed is returned as Strokes per Minute. 
+          @brief  Get the speed of a stroke. Speed is returned as Strokes per Minute.
           @return Strokes per Minute.
         */
         /**************************************************************************/
@@ -147,28 +146,28 @@ class StrokeEngine {
 
         /**************************************************************************/
         /*!
-          @brief  Set the depth of a stroke. Settings tale effect with next stroke, 
+          @brief  Set the depth of a stroke. Settings tale effect with next stroke,
           or after calling applyNewSettingsNow().
-          @param depth Depth in [mm]. Is constrained from 0 to TRAVEL 
-          @param applyNow Set to true if changes should take effect immediately 
+          @param depth Depth in [mm]. Is constrained from 0 to TRAVEL
+          @param applyNow Set to true if changes should take effect immediately
         */
         /**************************************************************************/
         void setDepth(float depth, bool applyNow);
 
         /**************************************************************************/
         /*!
-          @brief  Returns the depth of a stroke. 
-          @return Depth in [mm]. Is constrained from 0 to TRAVEL 
+          @brief  Returns the depth of a stroke.
+          @return Depth in [mm]. Is constrained from 0 to TRAVEL
         */
         /**************************************************************************/
         float getDepth();
 
         /**************************************************************************/
         /*!
-          @brief  Set the stroke length of a stroke. Settings take effect with next 
+          @brief  Set the stroke length of a stroke. Settings take effect with next
           stroke, or after calling applyNewSettingsNow().
-          @param stroke Stroke length in [mm]. Is constrained from 0 to TRAVEL 
-          @param applyNow Set to true if changes should take effect immediately 
+          @param stroke Stroke length in [mm]. Is constrained from 0 to TRAVEL
+          @param applyNow Set to true if changes should take effect immediately
         */
         /**************************************************************************/
         void setStroke(float stroke, bool applyNow);
@@ -183,21 +182,21 @@ class StrokeEngine {
 
         /**************************************************************************/
         /*!
-          @brief  Set the sensation of a pattern. Sensation is an additional 
-          parameter a pattern may use to alter its behaviour. Settings takes 
+          @brief  Set the sensation of a pattern. Sensation is an additional
+          parameter a pattern may use to alter its behaviour. Settings takes
           effect with next stroke, or after calling applyNewSettingsNow().
-          @param sensation  Sensation in [a.u.]. Is constrained from -100 to 100  
+          @param sensation  Sensation in [a.u.]. Is constrained from -100 to 100
                         with 0 beeing assumed as neutral.
-          @param applyNow Set to true if changes should take effect immediately 
+          @param applyNow Set to true if changes should take effect immediately
         */
         /**************************************************************************/
         void setSensation(float sensation, bool applyNow);
 
         /**************************************************************************/
         /*!
-          @brief  Get the sensation of a pattern. Sensation is an additional 
+          @brief  Get the sensation of a pattern. Sensation is an additional
           parameter a pattern may use to alter its behaviour.
-          @return Sensation in [a.u.]. Is constrained from -100 to 100  
+          @return Sensation in [a.u.]. Is constrained from -100 to 100
                         with 0 beeing assumed as neutral.
         */
         /**************************************************************************/
@@ -205,11 +204,11 @@ class StrokeEngine {
 
         /**************************************************************************/
         /*!
-          @brief  Choose a pattern for the StrokeEngine. Settings take effect with 
-          next stroke, or after calling applyNewSettingsNow(). 
+          @brief  Choose a pattern for the StrokeEngine. Settings take effect with
+          next stroke, or after calling applyNewSettingsNow().
           @param patternIndex  Index of a pattern
-          @param applyNow Set to true if changes should take effect immediately 
-          @return TRUE on success, FALSE, if patternIndex is invalid. Previous 
+          @param applyNow Set to true if changes should take effect immediately
+          @return TRUE on success, FALSE, if patternIndex is invalid. Previous
                         pattern will be retained.
         */
         /**************************************************************************/
@@ -226,7 +225,7 @@ class StrokeEngine {
         /**************************************************************************/
         /*!
           @brief  Creates a FreeRTOS task to run a stroking pattern. Only valid in
-          state READY. Pattern is initialized with the values from the set 
+          state READY. Pattern is initialized with the values from the set
           functions. If the task is running, state is PATTERN.
           @return TRUE when task was created and motion starts, FALSE on failure.
         */
@@ -255,15 +254,15 @@ class StrokeEngine {
         /*!
           @brief  Enable the servo/stepper and do the homing procedure. Drives towards
           the endstop with HOMING_SPEED. Function is non-blocking and backed by a task.
-          Optionally a callback can be given to receive feedback if homing succeeded 
-          going in state READY. If homing switch is not found after traveling 
-          MAX_TRAVEL it times out, disables the servo and goes into UNDEFINED. 
-          @param endstop Pointer to a endstopProperties struct defining all relevant 
-                        properties like pin, pinmode, homing direction & signal  
+          Optionally a callback can be given to receive feedback if homing succeeded
+          going in state READY. If homing switch is not found after traveling
+          MAX_TRAVEL it times out, disables the servo and goes into UNDEFINED.
+          @param endstop Pointer to a endstopProperties struct defining all relevant
+                        properties like pin, pinmode, homing direction & signal
                         polarity.
-          @param speed  Speed in mm/s used for finding the homing switch. 
+          @param speed  Speed in mm/s used for finding the homing switch.
                         Defaults to 5.0 mm/s
-          @param callBackHoming Callback function is called after homing is done. 
+          @param callBackHoming Callback function is called after homing is done.
                         Function parametere holds a bool containing the success (TRUE)
                         or failure (FALSE) of homing.
         */
@@ -273,10 +272,10 @@ class StrokeEngine {
 
         /**************************************************************************/
         /*!
-          @brief  If no homing switch is present homing can be done manually. Push 
+          @brief  If no homing switch is present homing can be done manually. Push
           the endeffector all the way in and call thisIsHome(). This enables the
           the servo and sets the position to -KEEPOUT_BOUNDARY
-          @param speed  Speed in mm/s used for finding the homing switch. 
+          @param speed  Speed in mm/s used for finding the homing switch.
                         Defaults to 5.0 mm/s
         */
         /**************************************************************************/
@@ -284,10 +283,10 @@ class StrokeEngine {
 
         /**************************************************************************/
         /*!
-          @brief  In state PATTERN, SETUPDEPTH and READY this 
-          moves the endeffector to TRAVEL. Can be used for adjustments. Stops any 
+          @brief  In state PATTERN, SETUPDEPTH and READY this
+          moves the endeffector to TRAVEL. Can be used for adjustments. Stops any
           running pattern and ends in state READY.
-          @param speed  Speed in mm/s used for driving to max. 
+          @param speed  Speed in mm/s used for driving to max.
                         Defaults to 10.0 mm/s
           @return TRUE on success, FALSE if state does not allow this.
         */
@@ -296,10 +295,10 @@ class StrokeEngine {
 
         /**************************************************************************/
         /*!
-          @brief  In state PATTERN, SETUPDEPTH and READY this 
+          @brief  In state PATTERN, SETUPDEPTH and READY this
           moves the endeffector to 0. Can be used for adjustments. Stops any running
           pattern and ends in state READY.
-          @param speed  Speed in mm/s used for driving to min. 
+          @param speed  Speed in mm/s used for driving to min.
                         Defaults to 10.0 mm/s
           @return TRUE on success, FALSE if state does not allow this.
         */
@@ -309,12 +308,12 @@ class StrokeEngine {
         /**************************************************************************/
         /*!
           @brief  In state PATTERN and READY this moves the endeffector
-          to DEPTH and enters state SETUPDEPTH. Follows the DEPTH postion 
+          to DEPTH and enters state SETUPDEPTH. Follows the DEPTH postion
           whenever setDepth() is called. Can be used for adjustments. Stops any running
-          pattern. 
-          @param speed  Speed in mm/s used for driving to min. 
+          pattern.
+          @param speed  Speed in mm/s used for driving to min.
                         Defaults to 10.0 mm/s
-          @param fancy  In fancy mode sensation allows to adjust both, depth and 
+          @param fancy  In fancy mode sensation allows to adjust both, depth and
                         stroke. +100 adjusts the depth position, -100 adjusts the
                         stroke position. 0 adjusts the midpoint depth-stroke/2.
           @return TRUE on success, FALSE if state does not allow this.
@@ -332,19 +331,19 @@ class StrokeEngine {
 
         /**************************************************************************/
         /*!
-          @brief  Disables the servo motor instantly and deletes any motion task. 
+          @brief  Disables the servo motor instantly and deletes any motion task.
           Sets state machine to UNDEFINED. Must be followed by homing to enable
-          servo again. 
+          servo again.
         */
         /**************************************************************************/
         void disable();
 
         /**************************************************************************/
         /*!
-          @brief  Makes the pattern list available for the main program to retreive 
+          @brief  Makes the pattern list available for the main program to retreive
           informations like pattern names.
           @param index index of a pattern.
-          @return String holding a pattern name with a certain index. If index is 
+          @return String holding a pattern name with a certain index. If index is
                         out of range it returns "Invalid"
         */
         /**************************************************************************/
@@ -352,19 +351,19 @@ class StrokeEngine {
 
         /**************************************************************************/
         /*!
-          @brief  Makes the pattern list available for the main program to retreive 
+          @brief  Makes the pattern list available for the main program to retreive
           informations like pattern names.
           @return The number of pattern available.
         */
         /**************************************************************************/
-        unsigned int getNumberOfPattern() { 
-          return patternTableSize; 
+        unsigned int getNumberOfPattern() {
+          return patternTableSize;
         };
 
         /**************************************************************************/
         /*!
-          @brief  Updates the maximum speed number of StrokeEngine. This value is 
-          used to keep alle motions in check and as a safeguard. 
+          @brief  Updates the maximum speed number of StrokeEngine. This value is
+          used to keep alle motions in check and as a safeguard.
           @param maxSpeed maximum Speed in mm/s
         */
         /**************************************************************************/
@@ -380,7 +379,7 @@ class StrokeEngine {
 
         /**************************************************************************/
         /*!
-          @brief   Updates the maximum acceleration number of StrokeEngine. This value 
+          @brief   Updates the maximum acceleration number of StrokeEngine. This value
           is used to keep alle motions in check and as a safeguard.
           @param maxAcceleration maximum acceleration in mm/s²
         */
@@ -398,10 +397,10 @@ class StrokeEngine {
         /**************************************************************************/
         /*!
           @brief  Register a callback function that will update telemetry information
-          about StrokeEngine. The provided function will be called whenever a motion 
+          about StrokeEngine. The provided function will be called whenever a motion
           is executed by a manual command or by a pattern. The returned values are the
-          target position of this move, its top speed and wether clipping occurred. 
-          @param callbackTelemetry Function must be of type: 
+          target position of this move, its top speed and wether clipping occurred.
+          @param callbackTelemetry Function must be of type:
           void callbackTelemetry(float position, float speed, bool clipping)
         */
         /**************************************************************************/
@@ -416,7 +415,7 @@ class StrokeEngine {
           @return true if enqueued correctly, false if queue is full
         */
         /**************************************************************************/
-        bool sendPositionToQueue(int targetPosition, int timeToTarget, int acceleration);
+        bool sendPositionToQueue(int targetPosition, int timeToTarget,int speed, int acceleration);
 
         /**************************************************************************/
         /*!

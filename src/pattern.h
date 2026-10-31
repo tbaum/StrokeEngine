@@ -166,19 +166,24 @@ class SimpleStroke : public Pattern {
         }   
 
         motionParameter nextTarget(unsigned int index) {
-            // maximum speed of the trapezoidal motion 
+            // maximum speed of the trapezoidal motion
             _nextMove.speed = int(1.5 * _stroke/_timeOfStroke);
 
             // acceleration to meet the profile
             _nextMove.acceleration = int(3.0 * _nextMove.speed/_timeOfStroke);
 
-            // odd stroke is moving out    
+            // odd stroke is moving out
+            unsigned long time = millis();
             if (index % 2) {
                 _nextMove.stroke = _depth - _stroke;
-            
+//                printf("{ \"t\":%d, \"r\":\"out\", \"i\":%d, \"v\":%d, \"a\":%d, \"s\":%d},\n",
+//                       time, index, _nextMove.speed, _nextMove.acceleration, _nextMove.stroke);
+
             // even stroke is moving in
             } else {
                 _nextMove.stroke = _depth;
+//                printf("{ \"t\":%d, \"r\":\"in\",  \"i\":%d, \"v\":%d, \"a\":%d, \"s\":%d},\n",
+//                       time, index, _nextMove.speed, _nextMove.acceleration, _nextMove.stroke);
             }
 
             _index = index;
