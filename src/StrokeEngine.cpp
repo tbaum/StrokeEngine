@@ -601,7 +601,7 @@ void StrokeEngine::disable() {
 }
 
 String StrokeEngine::getPatternName(int index) {
-    if (index >= 0 && index <= patternTableSize) {
+    if (index >= 0 && index < patternTableSize) {
         return String(patternTable[index]->getName());
     } else {
         return String("Invalid");
